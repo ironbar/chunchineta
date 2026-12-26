@@ -48,6 +48,16 @@ h1 em{display:block;font-size:.57em;letter-spacing:0;color:#ffcf6a}
 @media(max-height:700px){article{padding:10px 4% 12px}nav{gap:5px}p{font-size:16px;margin:6px 0 9px}nav button{padding:7px 10px}.title{padding-bottom:20px}.title p{margin:12px auto}h1{font-size:12cqw}}
 @media(min-aspect-ratio:3/4){main{width:min(100%,480px);min-height:690px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+main{max-height:960px}
+article{min-height:max(min(36dvh,346px),calc(100% - 60px - 106cqw))}
+.title{min-height:calc(100% - 89cqw);display:flex;flex-direction:column;justify-content:space-evenly;padding-bottom:max(18px,env(safe-area-inset-bottom))}
+.title p{margin:12px auto}
+.ribbon{margin-top:5px}
+@media(min-height:780px) and (max-aspect-ratio:1/2), (min-height:940px){
+.title:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#aa421123,transparent 70%)}
+.ribbon:after{content:"✦";display:block;margin:10px auto 0;color:#cc9148}
+}
 </style>
 <main id="app"></main>
 <script>
@@ -169,7 +179,7 @@ function dial(v){
  if(v<40)options.push(['Girar +1 °C',()=>dial(v+1),'go'])
  if(v>s.t)options.push(['Confirmar '+v+' °C',()=>{
  if(v>next)return warn('¡CLONC! El quemador ha sonado más que el bombo del bingo. El mando vuelve a su sitio.')
- if(v<next)return inspect('«Para tan poco ni se enciende. Voy a darle los cinco grados de una vez».')
+ if(v<next)return page('Chunchita','«Para tan poco ni se enciende. Voy a darle los cinco grados de una vez».',[['Seguir girando',()=>dial(v),'go'],back])
  let k=(s.t-20)/5;s.t=v;s.cover=s.item=false;s.r=0;save();fx(240)
  if(v===40)return end()
  page('Caldera · '+v+' °C',['Dejas la bandeja en la mesa. Javier mira el chocolate. «¿Siempre ha sido de untar este turrón?»','Vuelves con el cuenco. Javier echa las monedas y se seca la frente con un cartón.','Sirves el café. «¿Lo queréis con hielo?» Por primera vez en Navidad, todos dicen que sí.'][k],[['Seguir jugando',room,'go']])
