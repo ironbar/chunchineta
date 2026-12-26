@@ -6,7 +6,7 @@
 <title>La Chunchineta · Operación 40 °C</title>
 <style>
 *{box-sizing:border-box}
-:root{--ink:#351b16;--paper:#fff1cf;--gold:#ffcc5e;--wine:#982e24;--sea:#164b46;--art:url(main.webp);--rooms:url(rooms.webp)}
+:root{--ink:#351b16;--paper:#fff1cf;--gold:#ffcc5e;--wine:#982e24;--sea:#164b46;--art:url(main.webp?v=3);--rooms:url(rooms.webp?v=3)}
 body{margin:0;background:radial-gradient(ellipse,#633627,#211311 70%);display:grid;place-items:center;min-height:100vh;min-height:100dvh;color:var(--ink);font:16px/1.35 system-ui,sans-serif}
 main{width:min(100%,500px,68vh);height:100vh;height:100dvh;display:flex;flex-direction:column;position:relative;background:#311815;box-shadow:0 0 70px #1007;container-type:inline-size}
 button{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border:none;background:none;min-height:44px;font-weight:750}
@@ -16,7 +16,7 @@ header b{font:bold 23px Georgia;color:var(--gold)}header small{font-size:14px;co
 .eye{display:flex;align-items:center;gap:6px}.eye i{border:1.6px solid #edc89e;width:12px;height:12px;border-radius:50%}.eye i.on{background:#ff6442;border-color:#ffc371}
 section{container-type:size;flex:1;min-height:130px;overflow:hidden;position:relative;background:#241412}
 .art{position:absolute;width:max(100%,100cqh);aspect-ratio:1;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--art) center/cover;animation:open .35s ease-out}
-.r1,.r2,.r3,.r4{background:var(--rooms) 0 0/201% 201%}.r2{background-position:right top}.r3{background-position:left bottom}.r4{background-position:right bottom}
+.r1,.r2,.r3,.r4{background:var(--rooms) 0 0/201% 201%}.r2{background-position:right top}.r3{background-position:left bottom}.r4{background-position:center;background-size:cover}
 section:before{content:"";position:absolute;inset:0;background:#311815}
 section:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#1909038c,transparent 23%,transparent 80%,#33160966)}
 .place,.tag{font:bold 12px system-ui;letter-spacing:1.6px;text-transform:uppercase}
@@ -92,7 +92,7 @@ function fx(f=520){
  o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.14)}catch{}
 }
 // Posición de los pies en coordenadas del escenario (0–100).
-const face=new Image();face.src="face.webp"
+const face=new Image();face.src="face.webp?v=3"
 const hero={x:14,y:89,dir:1,step:0,moving:false,pose:'',p:0}
 let locked=false,trip=0,scene=-1,ctx,stage,last=0,preview=null,turned=0
 const clamp=(v,l,h)=>Math.max(l,Math.min(v,h))
@@ -243,7 +243,11 @@ function draw(now){
  line(14,-19,16,5,1.1,'#904220')
  for(let j=0;j<3;j++)oval(12+j,-15+j*8,1.45,1.45,'#ffe79d',.7)
  c.save();c.translate(6,-43);c.rotate(-.08+(walking?stride*.05:sin(t*1.6)*.035)-wave*.23)
- if(face.naturalWidth)c.drawImage(face,-27,-51,55,55)
+ if(face.naturalWidth){
+ const height=55, width=height*face.naturalWidth/face.naturalHeight
+ c.scale(-1,1)
+ c.drawImage(face,-width/2,4-height,width,height)
+ }
  else oval(0,-24,24,25,skin,2)
  c.restore()
  arm(true)
