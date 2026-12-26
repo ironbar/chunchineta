@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#211312">
+<title>La Chunchineta · Operación 40 °C</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#351b16;--paper:#fff1cf;--gold:#ffcc5e;--wine:#982e24;--sea:#164b46;--art:url(main.webp);--rooms:url(rooms.webp)}
+body{margin:0;background:radial-gradient(ellipse,#633627,#211311 70%);display:grid;place-items:center;min-height:100vh;min-height:100dvh;color:var(--ink);font:16px/1.35 system-ui,sans-serif}
+main{width:min(100%,500px,68vh);height:100vh;height:100dvh;display:flex;flex-direction:column;position:relative;background:#311815;box-shadow:0 0 70px #1007;container-type:inline-size}
+button{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border:none;background:none;min-height:44px;font-weight:750}
+button:active{scale:.97}button:focus-visible{outline:3px solid #009ddd}
+header{display:flex;align-items:center;justify-content:space-between;padding:max(7px,env(safe-area-inset-top)) 12px 7px;background:#301817;color:var(--paper);border-bottom:2px solid #c0894a}
+header b{font:bold 23px Georgia;color:var(--gold)}header small{font-size:14px;color:#edc89e}header button{width:44px;font-size:23px}
+.eye{display:flex;align-items:center;gap:6px}.eye i{border:1.6px solid #edc89e;width:12px;height:12px;border-radius:50%}.eye i.on{background:#ff6442;border-color:#ffc371}
+section{container-type:size;flex:1;min-height:130px;overflow:hidden;position:relative;background:#241412}
+.art{position:absolute;width:max(100%,100cqh);aspect-ratio:1;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--art) center/cover;animation:open .35s ease-out}
+.r1,.r2,.r3,.r4{background:var(--rooms) 0 0/201% 201%}.r2{background-position:right top}.r3{background-position:left bottom}.r4{background-position:right bottom}
+section:before{content:"";position:absolute;inset:0;background:#311815}
+section:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#1909038c,transparent 23%,transparent 80%,#33160966)}
+.place,.tag{font:bold 12px system-ui;letter-spacing:1.6px;text-transform:uppercase}
+.place{position:absolute;color:#fff4d5;z-index:2;top:12px;text-align:center;width:100%;text-shadow:0 1px 5px #000,0 1px 8px #000}
+.pin{position:absolute;transform:translate(-50%,-50%);width:48px;height:48px;display:grid;place-items:center;z-index:3}
+.pin span{border:2px solid ivory;display:grid;place-items:center;background:var(--sea);border-radius:50%;width:31px;height:31px;color:white;font:bold 17px Georgia;box-shadow:0 2px 6px #0009;animation:pulse 2s infinite}
+article{border-top:4px solid #c18b43;background:linear-gradient(110deg,#fffae7,#ffe7b8);padding:17px 5% max(19px,env(safe-area-inset-bottom));position:relative;max-height:58%;overflow:auto;min-height:max(36dvh,calc(100dvh - 60px - 106cqw))}
+.tag{color:var(--wine);display:flex;align-items:center;gap:9px}.tag:after{content:"";height:1px;flex:1;background:#cfaa72}
+p{font:clamp(17px,4.85cqw,22px)/1.28 Georgia,serif;margin:9px 0 15px;text-wrap:pretty}
+nav{display:grid;gap:8px}
+nav button,.play{display:flex;align-items:center;text-align:left;justify-content:space-between;gap:8px;background:#fffbeb;border:1.4px solid #caa16c;border-radius:12px;box-shadow:0 2px #c09961;padding:10px 14px;font-size:clamp(14px,4cqw,18px)}
+nav button:after{content:'›';font: bold 23px/1 Georgia;color:#ad5830}
+nav .go,.play{background:var(--sea);color:white;border-color:#0f3834;box-shadow:0 3px #092f2b}
+.go:after{color:#ffdc91}
+nav .back{background:none;box-shadow:none;border:none;justify-content:center;text-align:center;color:#774936;font-size:14px}.back:after{display:none}
+.cover{height:100%;position:relative;background:var(--art) center top/100% auto no-repeat, #361611;text-align:center;color:var(--paper);overflow:auto;display:flex;flex-direction:column;justify-content:end}
+.cover:before{content:"";position:absolute;inset:0;background:linear-gradient(#1b080a9e,transparent 20%,transparent 69cqw,#411814 99cqw,#2a1110),radial-gradient(ellipse,transparent 50%,#21080688)}
+.date{position:absolute;top:max(22px,env(safe-area-inset-top));width:100%;font:bold 13px system-ui;letter-spacing:2px;text-shadow:0 2px 5px black}
+.title{position:relative;padding:0 6% max(5dvh,env(safe-area-inset-bottom));background:linear-gradient(transparent,#391511 35%,#281110)}
+h1{font:italic 1000 14.6cqw/.91 Georgia,serif;letter-spacing:-.07em;margin:0 0 19px;text-shadow:0 4px #91291c,0 6px 6px #150600;-webkit-text-stroke:.6px;transform:rotate(-4deg)}
+h1 em{display:block;font-size:.57em;letter-spacing:0;color:#ffcf6a}
+.ribbon{color:#ffc86b;letter-spacing:3px;font-size:13px;font-weight:850}
+.title p{margin:2.6dvh auto 3dvh;max-width:330px;font-size:clamp(17px,4.7cqw,21px);text-wrap:balance}
+.play{justify-content:center;min-height:55px;width:100%;background:linear-gradient(#ffdc7f,#ffb93d);color:#441b10;border:2px solid #ffdf97;box-shadow:0 4px #aa511a;font-size:19px}
+.dial{position:absolute;inset:0;background:#1a0d0a88;display:grid;place-content:center}
+.knob{border:7px double #dca855;border-radius:50%;width:min(38cqw,26vh);aspect-ratio:1;background:radial-gradient(#3b3531,#161411);box-shadow:0 4px 16px #130500;display:grid;place-items:center;color:#ffda83;font:bold 8cqw Georgia;position:relative}
+.knob:before{content:"";position:absolute;inset:4px;background:linear-gradient(white,orange) center top/5px 13% no-repeat;transform:rotate(var(--turn))}
+@keyframes open{from{opacity:.55}}@keyframes pulse{50%{box-shadow:0 0 0 6px #fff3,0 2px 6px #0008}}
+@media(max-height:700px){article{padding:10px 4% 12px}nav{gap:5px}p{font-size:16px;margin:6px 0 9px}nav button{padding:7px 10px}.title{padding-bottom:20px}.title p{margin:12px auto}h1{font-size:12cqw}}
+@media(min-aspect-ratio:3/4){main{width:min(100%,480px);min-height:690px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<main id="app"></main>
+<script>
+const app=document.querySelector('main'),key='chunchineta.v1'
+const initial=()=>({t:20,n:0,r:0,cover:false,item:false,cards:false,photo:false})
+let s=initial(),resume=false,muted=false,audio
+try{let stored=localStorage.getItem(key);if(stored){s=JSON.parse(stored);resume=true}}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
+function fx(f=520){
+ if(muted)return
+ try{audio??=new AudioContext();let a=audio,o=a.createOscillator(),g=a.createGain()
+ o.type='sine';o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(f*.6,a.currentTime+.09)
+ g.gain.value=.08;g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.13)
+ o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.14)}catch{}
+}
+function btn(label,fn,cls=''){
+ let b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=()=>{fx();fn()};return b
+}
+function start(){
+ app.innerHTML='<div class="cover"><div class="date">✦　26 DE DICIEMBRE　✦</div><div class="title"><h1><em>La</em>Chunchineta</h1><div class="ribbon">— OPERACIÓN 40 °C —</div><p>Mientras la familia juega al bingo, sube la caldera a 40 °C sin que te pillen.</p></div></div>'
+ app.querySelector('.title').append(btn(resume?'Continuar partida　→':'Empezar partida　→',room,'play'))
+}
+function reset(){s=initial();room()}
+const places=['Salón de la escalera','Salón de los sofás','Cocina','Balcón','La Chunchineta']
+const back=['Volver',room,'back']
+const go=r=>()=>{s.r=r;room()}
+const family=['Volver a la mesa',go(0),'back']
+const kitchen=['Ir a la cocina',go(2)]
+const lounge=['Ir al salón de los sofás',go(1)]
+const balcony=['Salir al balcón',go(3)]
+const table=['Volver por la cocina',go(2),'back']
+const names=['Adriana','Javier','Raquel']
+const rounds=['La merienda','El Bingazo','El Trivial','La foto de familia']
+function page(who,speech,options,pins=[],dial=null){
+ let r=s.r
+ app.innerHTML=`<header><div><b>${s.t}°</b> <small>/ 40 °C</small></div><div class="eye" aria-label="Sospechas: ${s.n} de 3"><svg width="24" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffda91" stroke-width="2"><path d="M1 12Q12 -3 23 12Q12 27 1 12Z"/><circle cx="12" cy="12" r="3"/></svg>${[1,2,3].map(i=>'<i class="'+(s.n>=i?'on':'')+'"></i>').join('')}</div></header><section><div class="art r${r}"></div><div class="place">${places[r]}</div></section><article aria-live="polite"><div class="tag">${who}</div><p>${speech}</p><nav></nav></article>`
+ const menuBtn=btn('☰',menu);menuBtn.setAttribute('aria-label','Menú');app.querySelector('header').append(menuBtn)
+ const art=app.querySelector('.art')
+ for(let [x,y,label,action,symbol] of pins){
+ let b=btn('',action,'pin');b.innerHTML='<span>'+symbol+'</span>';b.setAttribute('aria-label',label);b.style.cssText='left:'+x+'%;top:'+y+'%';art.append(b)}
+ if(dial!==null)app.querySelector('section').insertAdjacentHTML('beforeend',`<div class="dial"><div class="knob" style="--turn:${(dial-30)*12}deg">${dial}°</div></div>`)
+ for(let args of options)app.querySelector('nav').append(btn(...args))
+}
+function menu(){
+ page('Partida · '+s.t+' °C','Distráelos, cruza la cocina y sube la caldera hasta 40 °C. Si se llenan los tres círculos de sospecha, te pillan.',[['Seguir jugando',room,'go'],[muted?'Activar sonido':'Silenciar',()=>{muted=!muted;menu()}],['Empezar de cero',()=>page('Nueva partida','¿Dejar la caldera a 20 °C y volver a empezar?',[['Sí, empezar de cero',reset],back]),'back']])
+}
+function warn(line){
+ s.n++;save();fx(145)
+ if(s.n>=3)return end()
+ page('¡Sospechan! · '+s.n+' de 3',line,[['Disimular',room,'go']])
+}
+function end(){
+ if(s.n>=3)return page('¡Te han pillado!','Javier aparece con una silla. «Sigue jugando, Chunchita. Yo me quedo aquí, que desde el balcón también oigo los números».',[['Otra partida',reset,'go']])
+ s.r=4;save()
+ page('¡Bingo! · 40 °C', 'Javier se abanica con tres cartones. «Chunchita, ¿abrimos un poco?»<br>«¡Ni se te ocurra, hijo, que ahora se está empezando a estar bien!»',[['Volver a jugar',reset,'go']])
+}
+const pins=()=>names.map((name,i)=>[[50,72,89][i],[30,29,30][i],name,()=>talk(i),'•••'])
+function room(){
+ save()
+ if(s.n>=3||s.t===40)return end()
+ if(s.r===1)return sofas()
+ if(s.r===2)return cook()
+ if(s.r===3)return outside()
+ let k=(s.t-20)/5
+ if(s.cover)return page('Chunchita',['«Están apartando los cartones. ¡A por la merienda!»','«Con lo que les gusta contar monedas, tengo tiempo de sobra».','«Siguen discutiendo la respuesta. A por el café».','«Todos en la escalera, que voy a por la cámara».'][k],[['Ir a la cocina',go(2),'go'],lounge])
+ let line=['«Otro 26 de diciembre y yo con los pies helados. A ver quién tiene hambre…»','Adriana reparte el turrón. Javier separa el bote en montoncitos. «¿Una partida de las de verdad?»','A 30 °C, Javier ya se ha quitado el chaleco. Raquel quiere cambiar de juego.','«¡Qué calor!» Hasta las bolas se pegan. Adriana quiere una foto antes de que alguien abra las ventanas.'][k]
+ page((k+1)+' / 4 · '+rounds[k],line,[['Hablar con la familia',people,'go'],lounge,kitchen],pins())
+}
+function people(){page('Chunchita','¿A quién le cuento mi plan? Bueno… una parte del plan.',[...names.map((n,i)=>[n,()=>talk(i)]),back],pins())}
+function distract(who,line){
+ s.cover=true;save();page(who,line,[['Aprovechar e ir a la cocina',go(2),'go'],back])
+}
+function talk(i){
+ let choices=[],line
+ if(i===0){
+ if(s.t===20){
+ line='«Me comería hasta las fichas del bingo. ¿Queda algo de ayer?»'
+ choices=[['«Parad un poco, que traigo la merienda».',()=>distract('Adriana','«¡Sí! Apartad los cartones. Yo voy haciendo sitio para la bandeja».')],['«En el balcón hay polvorones».',()=>warn('«¿En el balcón? Si los estoy viendo en la mesa de la cocina…»')]]
+ }else if(s.t===35){
+ line='«¡La foto de todos los años! ¿Dónde metimos la cámara?»'
+ choices=s.photo?[['«Poneos en la escalera. Voy a por la cámara».',()=>distract('Adriana','«¡Javier, atrás! Raquel, agáchate. ¡Que se vea el espejo! Chunchita, pon el temporizador».')]]:[['Buscar la cámara entre los sofás',go(1)],['«Está colgada de la caldera».',()=>warn('«¿Y qué hace la cámara en la caldera, Chunchita?»')]]
+ }else line=s.t===25?'«Javier tiene tantas monedas que se le ha torcido la mesa. ¿Por qué no las apostamos todas?»':'«Raquel se sabe las preguntas de memoria. Tráele las tarjetas del otro salón».'
+ }else if(i===1){
+ if(s.t===25){
+ line='«La línea está pagada. Me falta una bola para bingo y en el bote quedan doce euros».'
+ choices=[['«¿Y si guardas el bote en el balcón?»',()=>warn('«¿Para qué? ¿Para que me lo cuenten las palomas?»')],['«¡Al Bingazo! Todo el bote a una partida».',bingo]]
+ }else line=s.t===20?'«Con el ruido que le hace la tripa a Adriana no oigo ni el bombo».':s.t===30?'«¿Quién ha cambiado el quesito amarillo por un trozo de turrón? Pregúntale a Raquel».':'«Como salga otra vez con los ojos cerrados, le quito la cámara a Adriana».'
+ }else{
+ if(s.t===30){
+ line=s.cards?'«¡Las tarjetas! A ver, Chunchita, una de ciencias. ¿A qué temperatura coinciden las escalas Celsius y Fahrenheit?»':'«¿Un Trivial? Solo si jugamos con las tarjetas antiguas. Están en la mesa entre los sofás».'
+ choices=s.cards?[['«A 40 grados».',()=>warn('«¡Has dicho cuarenta con una ilusión…! ¿Por qué miras hacia la cocina?»')],['«A cuarenta bajo cero».',()=>distract('Raquel','«¡Eso pone aquí! Javier dice que es una errata. Saca papel y lápiz, que yo hago la cuenta. ¿Nos traes café?»')]]:[lounge]
+ }else line=s.t===20?'«A Adriana le falta un número y a mí, un polvorón».':s.t===25?'«Pregúntale a Javier por el Bingazo. El año pasado acabamos dando cambio con céntimos».':'«Adriana quiere hacer una foto. Creo que vi la cámara al lado del Trivial».'
+ }
+ page(names[i],line,[...choices,back])
+}
+function bingo(){
+ page('Javier · El Bingazo','«Vale, tú cantas la primera. Han salido los dos patitos. ¿Qué número tacho?»',[[ 'El 11',()=>warn('«¡Esas son las dos columnas! ¿Qué prisa tienes por levantarte?»')],['El 22',()=>distract('Javier','«¡Línea! A ver, comprobadme el cartón. Chunchita, trae un cuenco de la cocina para las monedas».')],['El 40',()=>warn('«Otra vez el cuarenta. Si todavía no ha salido ni una vez».')],back])
+}
+function inspect(line){page('Chunchita',line,[back])}
+function sofas(){
+ let cards=()=>{s.cards=true;save();page('Tarjetas del Trivial','La primera es de temperaturas. En el dorso se lee «−40». Esta me la sé.',[['Llevárselas a Raquel',()=>{s.r=0;save();talk(2)},'go'],back])}
+ let photo=()=>{s.photo=true;save();page('La funda vacía','Dentro hay una nota de Adriana. «La cámara está cargando en la cocina. Esta vez no os pongáis delante del espejo».',[['Avisar a Adriana',()=>{s.r=0;save();talk(0)},'go'],back])}
+ let find=s.t===35?photo:s.t===30?cards:()=>inspect('«Aquí guardan el Trivial. Como se pongan a discutir las respuestas, me da tiempo a calentar hasta el portal».')
+ page('Salón de los sofás',s.t===35?'Entre dos cojines asoma una funda de cuero.': 'En la mesa baja está el Trivial. Desde aquí se oye a Javier contar las monedas de dos en dos.',[[s.t===35?'Abrir la funda':'Mirar las tarjetas',find],['Examinar la guitarra',()=>inspect('«La última vez que sacaron la guitarra cantamos hasta el día 27. Mejor no tocarla».')],family],[[54,s.t===35?45:68,'Examinar',find,'?'],[12,25,'Guitarra',()=>inspect('«Hoy no toca villancico. Hoy toca calefacción».'),'?']])
+}
+function cook(){
+ let k=(s.t-20)/5,items=['la bandeja de dulces','el cuenco','el café','la cámara'],item=items[k]
+ let take=()=>{s.item=true;save();cook()}
+ let line=s.cover?(s.item?'Ya tienes '+item+'. La puerta de cristal da al balcón. Aún se oye a la familia desde aquí.':'Antes de salir al balcón, prepara '+item+' para que la excusa cuele.'):'La caldera está al otro lado de las cortinas. Desde el salón se ve perfectamente quién entra y sale.'
+ page('Chunchita',line,[...(s.cover&&!s.item?[[['Preparar la merienda','Coger el cuenco','Servir el café','Desenchufar la cámara'][k],take,'go']]:[]),balcony,family],[[52,38,'Balcón',go(3),'→'],...(s.cover&&!s.item?[[24,66,'Recoger',take,'+']]:[])])
+}
+function outside(){
+ let turn=()=>{if(!s.cover)return warn('«Chunchita, te toca sacar bola. ¿Qué haces ahí fuera?» Te han visto desde la mesa.');if(!s.item)return warn('«¿No ibas a traer algo de la cocina?» Mejor preparar la excusa antes de tocar la caldera.');dial(s.t)}
+ page('La caldera',s.cover&&s.item?'Nadie mira. Hasta cinco grados por visita y la caldera apenas se oye.':'Han dejado de hablar. Si toco ahora la caldera, se van a dar cuenta.',[['Ajustar la caldera',turn,'go'],table],[[81,45,'Mando de la caldera',turn,'+']])
+}
+function dial(v){
+ let next=s.t+5
+ let options=[]
+ if(v<40)options.push(['Girar +1 °C',()=>dial(v+1),'go'])
+ if(v>s.t)options.push(['Confirmar '+v+' °C',()=>{
+ if(v>next)return warn('¡CLONC! El quemador ha sonado más que el bombo del bingo. El mando vuelve a su sitio.')
+ if(v<next)return inspect('«Para tan poco ni se enciende. Voy a darle los cinco grados de una vez».')
+ let k=(s.t-20)/5;s.t=v;s.cover=s.item=false;s.r=0;save();fx(240)
+ if(v===40)return end()
+ page('Caldera · '+v+' °C',['Dejas la bandeja en la mesa. Javier mira el chocolate. «¿Siempre ha sido de untar este turrón?»','Vuelves con el cuenco. Javier echa las monedas y se seca la frente con un cartón.','Sirves el café. «¿Lo queréis con hielo?» Por primera vez en Navidad, todos dicen que sí.'][k],[['Seguir jugando',room,'go']])
+ }])
+ options.push(['Soltar el mando',room,'back'])
+ page('El mando · '+s.t+' → '+next+' °C','«Cinco grados justos. Uno más y esto hace un ruido que despierta al vecino».',options,[],v)
+}
+start()
+</script>
+</html>
