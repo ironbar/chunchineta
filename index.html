@@ -76,6 +76,9 @@ article{min-height:0;max-height:none;flex:1}
 @keyframes ring{to{opacity:0;width:45px;height:24px}}
 @media(max-height:760px){header{padding:1px 9px}article{padding:9px 4% 12px}nav button{padding:7px 10px}p{margin:5px 0 9px;font-size:16px}nav{gap:5px}}
 @media(max-height:690px){section{max-height:49dvh}.art{width:min(100%,49dvh)}}
+.pin span{font-size:16px}
+header b{display:inline-block}
+@keyframes heatUp{40%{color:#fff3c3;transform:scale(1.22);text-shadow:0 0 12px #ff8529}}
 </style>
 <main id="app"></main>
 <script>
@@ -136,7 +139,7 @@ async function run(fn){
  try{await fn()}finally{locked=false;app.classList.remove('busy')}
 }
 function approach(x,y,pose,fn,dir=1){
- return ()=>run(async()=>{await walk(x,y);hero.dir=dir;await act(pose);fn()})
+ return ()=>run(async()=>{await walk(x,y);hero.dir=dir;await act(pose);await fn()})
 }
 async function travel(r){
  const from=s.r
@@ -182,7 +185,7 @@ function draw(now){
  }
  if(s.r===0){
  for(let i=0;i<3;i++){
- if(s.t<=20+5*i&&!(h.pose==='give'||h.pose==='look'&&h.p>.5&&s.t===20+5*i))continue
+ if(i>=roundIndex()&&!(i===roundIndex()&&h.pose==='give'&&h.p>.5))continue
  const px=[41,63,18][i]
  oval(px,61,6,1.2,'#5d241949')
  c.save();c.translate(px,60);c.scale(.30,.30);prop(i);c.restore()
@@ -197,7 +200,7 @@ function draw(now){
  path('M59 55 L61 53 H77 L79 55 V56 H59Z','#dda15c',.48)
  label(84,14,(preview??s.t)+'°C')
  if(preview!==null){
- let a=(preview-30-Math.max(0,1-(now-turned)/240))*.22
+ let a=(preview-30-5*Math.max(0,1-(now-turned)/360))*.22
  oval(81.5,28,2.6,2.6,'#fff0c1',.55);line(81.5,28,81.5+sin(a)*2.1,28-Math.cos(a)*2.1,.85,'#ad3019')
  }
  }
@@ -253,7 +256,7 @@ function draw(now){
  arm(true)
  if(holding&&!(h.pose==='give'||h.pose==='look'&&h.p>.5)){
  c.save();c.translate(25,-19+get*9);c.rotate(-.06-get*.43)
- prop((s.t-20)/5)
+ prop(roundIndex())
  c.restore()
  }
  c.restore()
@@ -277,14 +280,21 @@ function speak(i){
 function inform(i){
  run(async()=>{await travel(0);await walk([15,35,56][i],83);hero.dir=1;await act('talk');talk(i)})
 }
-function serve(v){
- run(async()=>{
+function roundIndex(){return (s.t-20)/5-(s.returning?1:0)}
+async function heat(){
+ s.t+=5
+ s.returning=true
+ turned=performance.now()
+ save()
+ fx(270)
+ page('Caldera · +5 °C','«¡Ya está a '+s.t+' °C! Ahora, a la mesa antes de que me echen de menos».',[],[],s.t)
+ await tween(900,()=>{})
  preview=null
- await travel(2);await travel(0);await walk([32,54,27,42][(s.t-20)/5],80);hero.dir=s.t===30?-1:1
- if(s.t===35){await act('talk');stage.animate([{filter:'brightness(4)'},{filter:'none'}],{duration:480})}
+ const k=roundIndex()
+ await travel(2);await travel(0);await walk([32,54,27,42][k],80);hero.dir=k===2?-1:1
+ if(k===3){await act('talk');stage.animate([{filter:'brightness(4)'},{filter:'none'}],{duration:480})}
  else await act('give',800)
- finishHeat(v)
- })
+ finishHeat()
 }
 function showStage(art,pins,dial){
  preview=dial
@@ -295,7 +305,6 @@ function showStage(art,pins,dial){
  let canvas=document.createElement('canvas');canvas.width=canvas.height=800
  art.append(canvas);ctx=canvas.getContext('2d')
  canvas.onclick=canvasClick
- if(dial!==null&&dial<40)pins.push([92,28,'Girar el mando',()=>{if(dial<40)windowTurn(dial+1)},dial<40?'+':'✓'])
  const routes=[[1,2],[null,0],[0,3],[2,null]][s.r]
  if(dial===null&&s.n<3&&pins.length)routes.forEach((dest,i)=>{
  if(dest===null||dest===3)return
@@ -309,7 +318,6 @@ function showStage(art,pins,dial){
  b.style.cssText='left:'+x+'%;top:'+y+'%';art.append(b)
  }
 }
-function windowTurn(v){turned=performance.now();fx(270);dial(v)}
 
 function btn(label,fn,cls=''){
  let b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=()=>{if(!locked){fx();fn()}};return b
@@ -335,6 +343,7 @@ function page(who,speech,options,pins=[],dial=null){
  const menuBtn=btn('☰',menu);menuBtn.setAttribute('aria-label','Menú');app.querySelector('header').append(menuBtn)
  const art=app.querySelector('.art')
  showStage(art,pins,dial)
+ if(dial!==null)app.querySelector("header b").style.animation="heatUp .8s ease-out"
  for(let args of options)app.querySelector('nav').append(btn(...args))
 }
 function menu(){
@@ -352,6 +361,10 @@ function end(){
 }
 const pins=()=>names.map((name,i)=>[[29,50,71][i],24,name,()=>speak(i),'•••'])
 function room(){
+ if(s.returning){
+  if(!locked){s.pos={r:0,x:35,y:84,dir:1};return finishHeat()}
+  return page('De vuelta a la mesa','«Que nadie se dé cuenta…»',[])
+ }
  save()
  if(s.n>=3||s.t===40)return end()
  if(s.r===1)return sofas()
@@ -406,23 +419,12 @@ function cook(){
  page('Chunchita',line,[...(s.cover&&!s.item?[[['Preparar la merienda','Coger el cuenco','Servir el café','Desenchufar la cámara'][k],take,'go']]:[]),balcony,family],[[51,39,'Balcón',go(3),'→'],...(s.cover&&!s.item?[[20,45,'Recoger',take,'+']]:[])])
 }
 function outside(){
- let turn=approach(69,55,'turn',()=>{if(!s.cover)return warn('«Chunchita, te toca sacar bola. ¿Qué haces ahí fuera?» Te han visto desde la mesa.');if(!s.item)return warn('«¿No ibas a traer algo de la cocina?» Mejor preparar la excusa antes de tocar la caldera.');dial(s.t)})
- page('La caldera',s.cover&&s.item?'Nadie mira. Hasta cinco grados por visita y la caldera apenas se oye.':'Han dejado de hablar. Si toco ahora la caldera, se van a dar cuenta.',[['Ajustar la caldera',turn,'go'],table],[[81.5,28,'Mando de la caldera',turn,'+']])
+ let turn=approach(69,55,'turn',()=>{if(!s.cover)return warn('«Chunchita, te toca sacar bola. ¿Qué haces ahí fuera?» Te han visto desde la mesa.');if(!s.item)return warn('«¿No ibas a traer algo de la cocina?» Mejor preparar la excusa antes de tocar la caldera.');return heat()})
+ page('La caldera',s.cover&&s.item?'Nadie mira. Toca la caldera para subirla de '+s.t+' a '+(s.t+5)+' °C.':'Han dejado de hablar. Si toco ahora la caldera, se van a dar cuenta.',[['Subir la caldera +5 °C',turn,'go'],table],[[81.5,28,'Mando de la caldera, subir 5 grados',turn,'+5']])
 }
-function dial(v){
- let next=s.t+5
- let options=[]
- if(v<40)options.push(['Girar +1 °C',()=>windowTurn(v+1),'go'])
- if(v>s.t)options.push(['Confirmar '+v+' °C',()=>{
- if(v>next)return warn('¡CLONC! El quemador ha sonado más que el bombo del bingo. El mando vuelve a su sitio.')
- if(v<next)return page('Chunchita','«Para tan poco ni se enciende. Voy a darle los cinco grados de una vez».',[['Seguir girando',()=>dial(v),'go'],back])
- serve(v)
- }])
- options.push(['Soltar el mando',room,'back'])
- page('El mando · '+v+' → '+next+' °C','«Cinco grados justos. Uno más y esto hace un ruido que despierta al vecino».',options,[],v)
-}
-function finishHeat(v){
- let k=(s.t-20)/5;s.t=v;s.cover=s.item=false;s.r=0;save();fx(240)
+function finishHeat(){
+ const k=roundIndex(),v=s.t
+ s.returning=false;s.cover=s.item=false;s.r=0;save()
  if(v===40)return end()
  page('Caldera · '+v+' °C',['Dejas la bandeja en la mesa. Javier mira el chocolate. «¿Siempre ha sido de untar este turrón?»','Vuelves con el cuenco. Javier echa las monedas y se seca la frente con un cartón.','Sirves el café. «¿Lo queréis con hielo?» Por primera vez en Navidad, todos dicen que sí.'][k],[['Seguir jugando',room,'go']])
 }
