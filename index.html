@@ -58,6 +58,24 @@ article{min-height:max(min(36dvh,346px),calc(100% - 60px - 106cqw))}
 .title:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#aa421123,transparent 70%)}
 .ribbon:after{content:"✦";display:block;margin:10px auto 0;color:#cc9148}
 }
+section{container-type:normal;flex:0 0 auto;width:100%;aspect-ratio:1;max-height:54dvh;display:grid;place-items:center;background:#291311}
+section:before{display:none}
+section:after{background:linear-gradient(#18090297,transparent 17%,transparent 93%,#2b100944)}
+.art{position:relative;width:min(100%,54dvh);top:auto;left:auto;transform:none;animation:none;overflow:hidden}
+.art:not(.r4){background-image:url(house.webp);background-size:201% 201%}
+.r0{background-position:left top}.r1{background-position:right top}.r2{background-position:left bottom}.r3{background-position:right bottom}
+.art canvas{width:100%;height:100%;position:absolute;inset:0;cursor:crosshair;touch-action:manipulation}
+.place{pointer-events:none;top:7px}
+.pin{padding:0;width:44px;height:44px}
+.pin span{font-size:19px;width:29px;height:29px}
+.person span{font:800 12px system-ui;letter-spacing:1px;background:#fff2cf;color:#552816;border-color:#873d1e}
+article{min-height:0;max-height:none;flex:1}
+.busy nav,.busy .pin,.busy header{pointer-events:none}
+.busy .pin{opacity:0}
+.mark{position:absolute;width:26px;height:12px;border:2px solid #fff4b8;transform:translate(-50%,-50%);animation:ring .7s both;border-radius:50%;pointer-events:none}
+@keyframes ring{to{opacity:0;width:45px;height:24px}}
+@media(max-height:760px){header{padding:1px 9px}article{padding:9px 4% 12px}nav button{padding:7px 10px}p{margin:5px 0 9px;font-size:16px}nav{gap:5px}}
+@media(max-height:690px){section{max-height:49dvh}.art{width:min(100%,49dvh)}}
 </style>
 <main id="app"></main>
 <script>
@@ -65,7 +83,7 @@ const app=document.querySelector('main'),key='chunchineta.v1'
 const initial=()=>({t:20,n:0,r:0,cover:false,item:false,cards:false,photo:false})
 let s=initial(),resume=false,muted=false,audio
 try{let stored=localStorage.getItem(key);if(stored){s=JSON.parse(stored);resume=true}}catch{}
-function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
+function save(){if(scene>=0)s.pos={r:s.r,x:clamp(hero.x,12,88),y:hero.y,dir:hero.dir};try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
 function fx(f=520){
  if(muted)return
  try{audio??=new AudioContext();let a=audio,o=a.createOscillator(),g=a.createGain()
@@ -73,17 +91,220 @@ function fx(f=520){
  g.gain.value=.08;g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.13)
  o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.14)}catch{}
 }
+// Posición de los pies en coordenadas del escenario (0–100).
+const face=new Image();face.src="face.webp"
+const hero={x:22,y:86,dir:1,step:0,moving:false,pose:'',p:0}
+let locked=false,trip=0,scene=-1,ctx,stage,last=0,preview=null,turned=0
+const clamp=(v,l,h)=>Math.max(l,Math.min(v,h))
+const sin=Math.sin,pi=Math.PI
+function tween(ms,fn){
+ return new Promise(resolve=>{
+ let t=performance.now()
+ function tick(now){let p=clamp((now-t)/ms,0,1);fn(p);if(p<1)requestAnimationFrame(tick);else resolve()}
+ requestAnimationFrame(tick)
+ })
+}
+function marker(x,y){
+ let mark=document.createElement('i');mark.className='mark';mark.style.cssText='left:'+x+'%;top:'+y+'%'
+ stage.append(mark);setTimeout(()=>mark.remove(),700)
+}
+async function walk(x,y,free=false){
+ let id=++trip,h=hero,dx=x-h.x,dy=y-h.y,d=Math.hypot(dx,dy)
+ if(Math.abs(dx)>1)h.dir=Math.sign(dx)
+ if(d<1){h.moving=false;h.step=0;return}
+ const a=h.x,b=h.y,step=h.step
+ h.moving=true
+ if(free)marker(x,y)
+ let foot=-1
+ await tween(Math.max(180,d*15),p=>{
+ if(id!==trip)return
+ let q=p*p*(3-2*p)*.32+p*.68
+ h.x=a+q*dx;h.y=b+q*dy;h.step=step+q*d/16
+ let f=Math.floor(h.step*2)
+ if(foot!==f){fx(112+f%2*22);foot=f}
+ })
+ if(id===trip){h.moving=false;h.step=0}
+}
+async function act(pose,ms=650){
+ hero.pose=pose
+ await tween(ms,p=>hero.p=p)
+ hero.pose='';hero.p=0
+}
+async function run(fn){
+ if(locked)return
+ locked=true;app.classList.add('busy')
+ try{await fn()}finally{locked=false;app.classList.remove('busy')}
+}
+function approach(x,y,pose,fn,dir=1){
+ return ()=>run(async()=>{await walk(x,y);hero.dir=dir;await act(pose);fn()})
+}
+async function travel(r){
+ const from=s.r
+ let right=from===1||from===0&&r===2||from===2&&r===3
+ let door=from===2&&r===3
+ await walk(door?51:right?103:-3,door?65:81)
+ s.r=r;hero.x=r===2&&from===3?51:right?-3:103
+ hero.y=r===2&&from===3?65:81
+ hero.dir=right?1:-1;room()
+ await walk(r===2&&from===3?57:right?17:83,84)
+}
+function canvasClick(e){
+ if(locked||preview!==null||s.r>3||s.n>=3)return
+ let b=stage.getBoundingClientRect(),x=(e.clientX-b.left)*100/b.width,y=(e.clientY-b.top)*100/b.height
+ for(let el of stage.querySelectorAll('button.pin')){
+ let u=parseFloat(el.style.left),v=parseFloat(el.style.top)
+ if(Math.abs(u-x)<9&&y>v-6&&y<v+(el.dataset.person?26:11)){el.click();return}
+ }
+ walk(clamp(x,10,90),clamp(y,[76,76,74,60][s.r],96),true)
+}
+function draw(now){
+ requestAnimationFrame(draw)
+ if(!ctx||!stage.isConnected||s.r===4||now-last<24)return
+ last=now
+ const c=ctx,h=hero,x=h.x,y=h.y,t=now/1000
+ c.setTransform(8,0,0,8,0,0);c.clearRect(0,0,100,100)
+ const ink='#341911',skin='#ffbe87',ochre='#e99a19',navy='#312f42'
+ function oval(x,y,w,h,fill,b=0){
+ c.beginPath();c.ellipse(x,y,w,h,0,0,2*pi);c.fillStyle=fill;c.fill()
+ if(b){c.strokeStyle=ink;c.lineWidth=b;c.stroke()}
+ }
+ function line(x,y,a,b,w,col){
+ c.lineCap='round';c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.lineWidth=w;c.strokeStyle=col;c.stroke()
+ }
+ function path(d,col,b=1.5){
+ let p=new Path2D(d);c.fillStyle=col;c.fill(p)
+ if(b){c.strokeStyle=ink;c.lineWidth=b;c.lineJoin='round';c.stroke(p)}
+ }
+ function limb(x,y,a,b,w,col){line(x,y,a,b,w+3,ink);line(x,y,a,b,w,col)}
+ function label(x,y,str){
+ c.save();c.translate(x,y);c.font='bold 4px system-ui';c.textAlign='center'
+ c.lineWidth=1.2;c.strokeStyle=ink;c.strokeText(str,0,0);c.fillStyle='#ffedab';c.fillText(str,0,0);c.restore()
+ }
+ if(s.r===0||s.r===1){
+ for(let j=0;j<7;j++)oval(12+j*11,9+2*sin(j),.45,.45,'rgba(255,215,100,'+(.5+.48*sin(t*3+j))+')')
+ }
+ if(s.r===3){
+ label(81.5,19,(preview??s.t)+'°C')
+ if(preview!==null){
+ let a=(preview-30-Math.max(0,1-(now-turned)/240))*.22
+ oval(81.5,28,2.6,2.6,'#fff0c1',.55);line(81.5,28,81.5+sin(a)*2.1,28-Math.cos(a)*2.1,.85,'#ad3019')
+ }
+ }
+ const phase=h.step*pi*2,walking=h.moving,stride=walking?sin(phase):0
+ const bend=h.pose==="turn"?sin(h.p*pi/2):sin(h.p*pi),get=+(h.pose==='get'||h.pose==='give'||h.pose==='look')*bend
+ const wave=+(h.pose==='talk')*bend,reach=preview!==null?1:h.pose==='turn'?bend:0
+ const bob=walking?1.7*Math.abs(stride):.55*sin(t*2.7)
+ c.save();c.translate(x,y);c.scale(h.dir*(.301+.002*(y-65)),.301+.002*(y-65))
+ oval(0,0,32,5,'#30140755')
+ // Dos segmentos por pierna. La rodilla se flexiona al despegar el pie.
+ function leg(side){
+ let dx=side*stride*13+side*4,up=walking?Math.max(0,side*Math.cos(phase))*8:0
+ let knee=dx*.47+4+up*.9
+ let col=side===1?navy:'#211e2c'
+ limb(0,-47+bob,knee,-25+up*.4,15,col);limb(knee,-25+up*.4,dx,-8-up,12,col)
+ c.save();c.translate(dx,-up);c.rotate(up*.024)
+ path('M-7 -10 Q0 -7 5 -10 Q8 -6 15 -6 Q20 0 12 0 L-7 0Z','#542821')
+ line(-5,-1,14,-1,1.8,'#211821');line(6,-6,10,-5,1.4,'#c28663');c.restore()
+ }
+ leg(-1);leg(1)
+ c.translate(0,-49+bob);c.rotate(.06+get*.43+wave*.07+reach*.12)
+ const holding=(s.item||h.pose==='get'&&h.p>.48)&&s.r!==3
+ function arm(near){
+ let shoulder=near?-8:7,sw=(near?-1:1)*stride
+ let ex=shoulder+sw*9,ey=-14,wx=ex+9+sw*7,wy=1
+ if(holding||get){ex=near?-2:16;ey=-12;wx=near?19:31;wy=-15+get*9}
+ if(near&&wave){ex+=wave*12;wx+=wave*18;wy-=wave*(33+5*sin(h.p*4*pi))}
+ if(near&&reach){ex=12;ey=-27;let angle=(preview-30)*.22,twist=Math.max(0,1-(now-turned)/270);wx=33+2*sin(angle)-twist*4;wy=-42-2*Math.cos(angle)+twist*5}
+ let col=near?ochre:'#af6019'
+ limb(shoulder,-33,ex,ey,13,col);limb(ex,ey,wx,wy,11,col)
+ line(shoulder-3,-34,ex-3,ey-2,2,near?'#ffcd56':'#ce751c')
+ line(ex,ey,wx,wy,8,col)
+ oval(wx+3,wy,5.7,4.6,skin,1.4);oval(wx+4,wy-3,3,2,skin)
+ line(wx+5,wy,wx+8,wy-.5,.75,'#ad6037')
+ }
+ arm(false)
+ path('M-18 -9 Q-24 0 -18 21 Q0 26 18 21 L15 -5Z',navy)
+ path('M-19 18 Q2 22 17 18 L18 21 Q0 26 -18 21Z','#222030',0)
+ path('M-18 5 Q-17 -6 -20 -21 Q-24 -42 -4 -47 L10 -46 Q19 -41 20 -30 Q24 -24 18 -15 L21 6 Q-2 12 -18 5Z',ochre)
+ path('M-17 1 Q2 5 19 -1 L20 6 Q0 11 -18 5Z','#b36316',0)
+ path('M0 -43 L15 -41 L13 -20Z','#313741')
+ path('M-5 -44 L0 -48 L14 -24 L16 -43 L20 -36 L14 -19Z','#ffcf59')
+ line(14,-19,16,5,1.1,'#904220')
+ for(let j=0;j<3;j++)oval(12+j,-15+j*8,1.45,1.45,'#ffe79d',.7)
+ c.save();c.translate(6,-43);c.rotate(-.08+(walking?stride*.05:sin(t*1.6)*.035)-wave*.23)
+ if(face.naturalWidth)c.drawImage(face,-27,-51,55,55)
+ else oval(0,-24,24,25,skin,2)
+ c.restore()
+ arm(true)
+ if(holding){
+ c.save();c.translate(25,-19+get*9);c.rotate(-.06-get*.43)
+ let k=(s.t-20)/5
+ if(k===0||k===2){
+ path('M-21 -2 H21 L17 2 H-17Z','#ffedc3')
+ if(!k)for(let j=0;j<5;j++)oval((j%3)*10-10+(j>2?5:0),j<3?-5:-10,5.5,3.7,'#ebbc6a',1)
+ else for(let j of [-9,7]){
+ oval(j+6,-9,4,4,'#f8f2d5',1);path('M'+(j-6)+' -14 h12 l-2 11 h-8Z','#fff2c3');oval(j,-14,6,2,'#63311b',1)
+ oval(j+sin(t*4)*2,-21-sin(t*3)*3,1.4,4,'#fff9')
+ }
+ }else if(k===1){path('M-16 -10 Q-11 6 11 1 L16 -10Z','#428e83');oval(0,-10,16,3,'#b4e3c9',1.5)}
+ else {path('M-13 0 V-16 H-5 V-20 H4 V-16 H13 V0Z','#302d36');oval(3,-8,7,7,'#daa957',1);oval(3,-8,5,5,'#244354');oval(5,-10,1.6,1.6,'white')}
+ c.restore()
+ }
+ c.restore()
+}
+requestAnimationFrame(draw)
+function speak(i){
+ let x=[29,50,71][i],d=hero.x<x?1:-1
+ approach(x-15*d,84,'talk',()=>talk(i),d)()
+}
+function inform(i){
+ run(async()=>{await travel(0);await walk([15,35,56][i],83);hero.dir=1;await act('talk');talk(i)})
+}
+function serve(v){
+ run(async()=>{
+ preview=null
+ await travel(2);await travel(0);await walk(36,80);hero.dir=1
+ if(s.t===35){await act('talk');stage.animate([{filter:'brightness(4)'},{filter:'none'}],{duration:480})}
+ else await act('give',800)
+ finishHeat(v)
+ })
+}
+function showStage(art,pins,dial){
+ preview=dial
+ stage=art
+ if(s.r===4)return
+ if(scene===-1&&s.pos&&s.pos.r===s.r)Object.assign(hero,s.pos)
+ scene=s.r
+ let canvas=document.createElement('canvas');canvas.width=canvas.height=800
+ art.append(canvas);ctx=canvas.getContext('2d')
+ canvas.onclick=canvasClick
+ if(dial!==null&&dial<40)pins.push([92,28,'Girar el mando',()=>{if(dial<40)windowTurn(dial+1)},dial<40?'+':'✓'])
+ const routes=[[1,2],[null,0],[0,3],[2,null]][s.r]
+ if(dial===null&&s.n<3&&pins.length)routes.forEach((dest,i)=>{
+ if(dest===null||dest===3)return
+ pins.push([i?94:6,65,places[dest],go(dest),i?'→':'←'])
+ })
+ for(let [x,y,label,action,symbol] of pins){
+ let person=names.includes(label)
+ let b=btn('',action,'pin'+(person?' person':''))
+ b.innerHTML='<span>'+symbol+'</span>';b.setAttribute('aria-label',label)
+ if(person)b.dataset.person='1'
+ b.style.cssText='left:'+x+'%;top:'+y+'%';art.append(b)
+ }
+}
+function windowTurn(v){turned=performance.now();fx(270);dial(v)}
+
 function btn(label,fn,cls=''){
- let b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=()=>{fx();fn()};return b
+ let b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=()=>{if(!locked){fx();fn()}};return b
 }
 function start(){
  app.innerHTML='<div class="cover"><div class="date">✦　26 DE DICIEMBRE　✦</div><div class="title"><h1><em>La</em>Chunchineta</h1><div class="ribbon">— OPERACIÓN 40 °C —</div><p>Mientras la familia juega al bingo, sube la caldera a 40 °C sin que te pillen.</p></div></div>'
  app.querySelector('.title').append(btn(resume?'Continuar partida　→':'Empezar partida　→',room,'play'))
 }
-function reset(){s=initial();room()}
+function reset(){s=initial();scene=-1;Object.assign(hero,{x:22,y:86,dir:1,moving:false,step:0});room()}
 const places=['Salón de la escalera','Salón de los sofás','Cocina','Balcón','La Chunchineta']
 const back=['Volver',room,'back']
-const go=r=>()=>{s.r=r;room()}
+const go=r=>()=>run(()=>travel(r))
 const family=['Volver a la mesa',go(0),'back']
 const kitchen=['Ir a la cocina',go(2)]
 const lounge=['Ir al salón de los sofás',go(1)]
@@ -96,9 +317,7 @@ function page(who,speech,options,pins=[],dial=null){
  app.innerHTML=`<header><div><b>${s.t}°</b> <small>/ 40 °C</small></div><div class="eye" aria-label="Sospechas: ${s.n} de 3"><svg width="24" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffda91" stroke-width="2"><path d="M1 12Q12 -3 23 12Q12 27 1 12Z"/><circle cx="12" cy="12" r="3"/></svg>${[1,2,3].map(i=>'<i class="'+(s.n>=i?'on':'')+'"></i>').join('')}</div></header><section><div class="art r${r}"></div><div class="place">${places[r]}</div></section><article aria-live="polite"><div class="tag">${who}</div><p>${speech}</p><nav></nav></article>`
  const menuBtn=btn('☰',menu);menuBtn.setAttribute('aria-label','Menú');app.querySelector('header').append(menuBtn)
  const art=app.querySelector('.art')
- for(let [x,y,label,action,symbol] of pins){
- let b=btn('',action,'pin');b.innerHTML='<span>'+symbol+'</span>';b.setAttribute('aria-label',label);b.style.cssText='left:'+x+'%;top:'+y+'%';art.append(b)}
- if(dial!==null)app.querySelector('section').insertAdjacentHTML('beforeend',`<div class="dial"><div class="knob" style="--turn:${(dial-30)*12}deg">${dial}°</div></div>`)
+ showStage(art,pins,dial)
  for(let args of options)app.querySelector('nav').append(btn(...args))
 }
 function menu(){
@@ -114,7 +333,7 @@ function end(){
  s.r=4;save()
  page('¡Bingo! · 40 °C', 'Javier se abanica con tres cartones. «Chunchita, ¿abrimos un poco?»<br>«¡Ni se te ocurra, hijo, que ahora se está empezando a estar bien!»',[['Volver a jugar',reset,'go']])
 }
-const pins=()=>names.map((name,i)=>[[50,72,89][i],[30,29,30][i],name,()=>talk(i),'•••'])
+const pins=()=>names.map((name,i)=>[[29,50,71][i],24,name,()=>speak(i),'•••'])
 function room(){
  save()
  if(s.n>=3||s.t===40)return end()
@@ -123,10 +342,10 @@ function room(){
  if(s.r===3)return outside()
  let k=(s.t-20)/5
  if(s.cover)return page('Chunchita',['«Están apartando los cartones. ¡A por la merienda!»','«Con lo que les gusta contar monedas, tengo tiempo de sobra».','«Siguen discutiendo la respuesta. A por el café».','«Todos en la escalera, que voy a por la cámara».'][k],[['Ir a la cocina',go(2),'go'],lounge])
- let line=['«Otro 26 de diciembre y yo con los pies helados. A ver quién tiene hambre…»','Adriana reparte el turrón. Javier separa el bote en montoncitos. «¿Una partida de las de verdad?»','A 30 °C, Javier ya se ha quitado el chaleco. Raquel quiere cambiar de juego.','«¡Qué calor!» Hasta las bolas se pegan. Adriana quiere una foto antes de que alguien abra las ventanas.'][k]
+ let line=['«Tengo los pies helados. ¿Quién tendrá hambre?»<br><small>Toca el suelo para caminar o a alguien para hablar.</small>','Adriana reparte el turrón. Javier separa el bote en montoncitos. «¿Una partida de las de verdad?»','A 30 °C, Javier ya se ha quitado el chaleco. Raquel quiere cambiar de juego.','«¡Qué calor!» Hasta las bolas se pegan. Adriana quiere una foto antes de que alguien abra las ventanas.'][k]
  page((k+1)+' / 4 · '+rounds[k],line,[['Hablar con la familia',people,'go'],lounge,kitchen],pins())
 }
-function people(){page('Chunchita','¿A quién le cuento mi plan? Bueno… una parte del plan.',[...names.map((n,i)=>[n,()=>talk(i)]),back],pins())}
+function people(){page('Chunchita','¿A quién le cuento mi plan? Bueno… una parte del plan.',[...names.map((n,i)=>[n,()=>speak(i)]),back],pins())}
 function distract(who,line){
  s.cover=true;save();page(who,line,[['Aprovechar e ir a la cocina',go(2),'go'],back])
 }
@@ -158,34 +377,37 @@ function bingo(){
 }
 function inspect(line){page('Chunchita',line,[back])}
 function sofas(){
- let cards=()=>{s.cards=true;save();page('Tarjetas del Trivial','La primera es de temperaturas. En el dorso se lee «−40». Esta me la sé.',[['Llevárselas a Raquel',()=>{s.r=0;save();talk(2)},'go'],back])}
- let photo=()=>{s.photo=true;save();page('La funda vacía','Dentro hay una nota de Adriana. «La cámara está cargando en la cocina. Esta vez no os pongáis delante del espejo».',[['Avisar a Adriana',()=>{s.r=0;save();talk(0)},'go'],back])}
- let find=s.t===35?photo:s.t===30?cards:()=>inspect('«Aquí guardan el Trivial. Como se pongan a discutir las respuestas, me da tiempo a calentar hasta el portal».')
- page('Salón de los sofás',s.t===35?'Entre dos cojines asoma una funda de cuero.': 'En la mesa baja está el Trivial. Desde aquí se oye a Javier contar las monedas de dos en dos.',[[s.t===35?'Abrir la funda':'Mirar las tarjetas',find],['Examinar la guitarra',()=>inspect('«La última vez que sacaron la guitarra cantamos hasta el día 27. Mejor no tocarla».')],family],[[54,s.t===35?45:68,'Examinar',find,'?'],[12,25,'Guitarra',()=>inspect('«Hoy no toca villancico. Hoy toca calefacción».'),'?']])
+ let cards=()=>{s.cards=true;save();page('Tarjetas del Trivial','La primera es de temperaturas. En el dorso se lee «−40». Esta me la sé.',[['Llevárselas a Raquel',()=>inform(2),'go'],back])}
+ let photo=()=>{s.photo=true;save();page('La funda vacía','Dentro hay una nota de Adriana. «La cámara está cargando en la cocina. Esta vez no os pongáis delante del espejo».',[['Avisar a Adriana',()=>inform(0),'go'],back])}
+ let find=approach(53,78,'look',s.t===35?photo:s.t===30?cards:()=>inspect('«Aquí guardan el Trivial. Como se pongan a discutir las respuestas, me da tiempo a calentar hasta el portal».'))
+ page('Salón de los sofás',s.t===35?'Entre dos cojines asoma una funda de cuero.': 'En la mesa baja está el Trivial. Desde aquí se oye a Javier contar las monedas de dos en dos.',[[s.t===35?'Abrir la funda':'Mirar las tarjetas',find],['Examinar la guitarra',approach(20,77,'look',()=>inspect('«La última vez que sacaron la guitarra cantamos hasta el día 27. Mejor no tocarla».'),-1)],family],[[s.t===35?66:73,s.t===35?45:60,'Examinar',find,'?'],[6,29,'Guitarra',approach(20,77,'look',()=>inspect('«Hoy no toca villancico. Hoy toca calefacción».'),-1),'?']])
 }
 function cook(){
  let k=(s.t-20)/5,items=['la bandeja de dulces','el cuenco','el café','la cámara'],item=items[k]
- let take=()=>{s.item=true;save();cook()}
+ let take=approach(34,75,'get',()=>{s.item=true;save();cook()},-1)
  let line=s.cover?(s.item?'Ya tienes '+item+'. La puerta de cristal da al balcón. Aún se oye a la familia desde aquí.':'Antes de salir al balcón, prepara '+item+' para que la excusa cuele.'):'La caldera está al otro lado de las cortinas. Desde el salón se ve perfectamente quién entra y sale.'
- page('Chunchita',line,[...(s.cover&&!s.item?[[['Preparar la merienda','Coger el cuenco','Servir el café','Desenchufar la cámara'][k],take,'go']]:[]),balcony,family],[[52,38,'Balcón',go(3),'→'],...(s.cover&&!s.item?[[24,66,'Recoger',take,'+']]:[])])
+ page('Chunchita',line,[...(s.cover&&!s.item?[[['Preparar la merienda','Coger el cuenco','Servir el café','Desenchufar la cámara'][k],take,'go']]:[]),balcony,family],[[51,39,'Balcón',go(3),'→'],...(s.cover&&!s.item?[[20,45,'Recoger',take,'+']]:[])])
 }
 function outside(){
- let turn=()=>{if(!s.cover)return warn('«Chunchita, te toca sacar bola. ¿Qué haces ahí fuera?» Te han visto desde la mesa.');if(!s.item)return warn('«¿No ibas a traer algo de la cocina?» Mejor preparar la excusa antes de tocar la caldera.');dial(s.t)}
- page('La caldera',s.cover&&s.item?'Nadie mira. Hasta cinco grados por visita y la caldera apenas se oye.':'Han dejado de hablar. Si toco ahora la caldera, se van a dar cuenta.',[['Ajustar la caldera',turn,'go'],table],[[81,45,'Mando de la caldera',turn,'+']])
+ let turn=approach(69,55,'turn',()=>{if(!s.cover)return warn('«Chunchita, te toca sacar bola. ¿Qué haces ahí fuera?» Te han visto desde la mesa.');if(!s.item)return warn('«¿No ibas a traer algo de la cocina?» Mejor preparar la excusa antes de tocar la caldera.');dial(s.t)})
+ page('La caldera',s.cover&&s.item?'Nadie mira. Hasta cinco grados por visita y la caldera apenas se oye.':'Han dejado de hablar. Si toco ahora la caldera, se van a dar cuenta.',[['Ajustar la caldera',turn,'go'],table],[[81.5,28,'Mando de la caldera',turn,'+']])
 }
 function dial(v){
  let next=s.t+5
  let options=[]
- if(v<40)options.push(['Girar +1 °C',()=>dial(v+1),'go'])
+ if(v<40)options.push(['Girar +1 °C',()=>windowTurn(v+1),'go'])
  if(v>s.t)options.push(['Confirmar '+v+' °C',()=>{
  if(v>next)return warn('¡CLONC! El quemador ha sonado más que el bombo del bingo. El mando vuelve a su sitio.')
  if(v<next)return page('Chunchita','«Para tan poco ni se enciende. Voy a darle los cinco grados de una vez».',[['Seguir girando',()=>dial(v),'go'],back])
+ serve(v)
+ }])
+ options.push(['Soltar el mando',room,'back'])
+ page('El mando · '+v+' → '+next+' °C','«Cinco grados justos. Uno más y esto hace un ruido que despierta al vecino».',options,[],v)
+}
+function finishHeat(v){
  let k=(s.t-20)/5;s.t=v;s.cover=s.item=false;s.r=0;save();fx(240)
  if(v===40)return end()
  page('Caldera · '+v+' °C',['Dejas la bandeja en la mesa. Javier mira el chocolate. «¿Siempre ha sido de untar este turrón?»','Vuelves con el cuenco. Javier echa las monedas y se seca la frente con un cartón.','Sirves el café. «¿Lo queréis con hielo?» Por primera vez en Navidad, todos dicen que sí.'][k],[['Seguir jugando',room,'go']])
- }])
- options.push(['Soltar el mando',room,'back'])
- page('El mando · '+s.t+' → '+next+' °C','«Cinco grados justos. Uno más y esto hace un ruido que despierta al vecino».',options,[],v)
 }
 start()
 </script>
